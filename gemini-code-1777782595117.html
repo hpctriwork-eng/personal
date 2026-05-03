@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAO TRÍ HUHU 🥹 - Multi-Task Calendar</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-pink: #f4d3e4; --bg-blue: #c4e1f6; --bg-orange: #f9d8c4; --bg-green: #c9f0e1;
+            --sidebar-yellow: #fff9c4; --status-doing: #FFD966; --status-done: #A9D08E; --status-pending: #ffffff;
+            --calendar-today: #FF8E8E;
+        }
+
+        body { font-family: 'Montserrat', sans-serif; margin: 0; display: flex; height: 100vh; background: #ffffff; color: #333; overflow: hidden; }
+
+        /* SIDEBAR */
+        .sidebar { width: 280px; background: var(--sidebar-yellow); flex-shrink: 0; display: flex; flex-direction: column; border-radius: 0 40px 40px 0; box-shadow: 10px 0 30px rgba(0,0,0,0.02); z-index: 10; }
+        .profile-area { padding: 40px 20px 20px; display: flex; flex-direction: column; align-items: center; }
+        .avatar-frame { width: 110px; height: 110px; border-radius: 50%; background: #fff; border: 4px solid #fff; box-shadow: 0 10px 20px rgba(0,0,0,0.1); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+        #profile-img { width: 100%; height: 100%; object-fit: cover; }
+        .sidebar-header { margin-top: 15px; font-size: 1.2rem; font-weight: 800; text-align: center; color: #665c00; text-transform: uppercase; }
+        .nav-item { margin: 8px 25px; padding: 15px; border-radius: 20px; background: rgba(255,255,255,0.5); cursor: pointer; font-weight: 600; transition: 0.3s; text-align: center; color: #776a00; }
+        .nav-item.active { background: white; color: #333; box-shadow: 0 8px 15px rgba(0,0,0,0.05); }
+
+        /* MAIN CONTENT */
+        .main { flex-grow: 1; padding: 40px; overflow-y: auto; }
+        header h1 { font-size: 2.2rem; margin-bottom: 5px; font-weight: 800; }
+        .subtitle { color: #888; font-size: 0.95rem; margin-bottom: 30px; font-weight: 600; min-height: 1.2em; }
+
+        /* LEGEND */
+        .calendar-legend { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; padding: 0 10px; }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; font-weight: 700; color: #666; }
+        .color-dot { width: 14px; height: 14px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+
+        /* CALENDAR STYLE */
+        .calendar-container { background: white; border-radius: 40px; padding: 30px; box-shadow: 0 20px 50px rgba(0,0,0,0.05); border: 2px solid #f0f0f0; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+        .day-label { text-align: center; font-weight: 800; color: #bbb; font-size: 0.7rem; text-transform: uppercase; padding-bottom: 10px; }
+        
+        .calendar-day { 
+            min-height: 150px; 
+            background: #f9f9f9; 
+            border-radius: 20px; 
+            padding: 12px; 
+            cursor: pointer; 
+            transition: 0.3s; 
+            position: relative; 
+            display: flex; 
+            flex-direction: column; 
+            border: 2px solid transparent;
+            overflow: hidden;
+        }
+        .calendar-day:hover { transform: translateY(-3px); background: #f0f0f0; border-color: #eee; }
+        .calendar-day.today { border: 2px solid var(--calendar-today); background: #fffdfd; }
+        .day-number { font-weight: 800; font-size: 1.1rem; color: #555; margin-bottom: 8px; }
+        
+        /* TASK NGANG - CẬP NHẬT TẠI ĐÂY */
+        .tag-list { 
+            display: flex;
+            flex-direction: column;
+            gap: 5px; 
+            width: 100%; 
+        }
+        .day-tag { 
+            border-radius: 8px; 
+            padding: 6px 10px; 
+            display: flex; 
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.03); 
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .status-badge { font-size: 12px; flex-shrink: 0; }
+        .tag-name { 
+            font-size: 0.7rem; 
+            font-weight: 700; 
+            color: #333; 
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            line-height: 1;
+        }
+
+        /* Task Area & Modal */
+        .table-header { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr; gap: 25px; padding: 0 30px 15px; margin-bottom: 10px; font-weight: 800; color: #555; font-size: 0.85rem; text-transform: uppercase; text-align: center; }
+        .task-card { border-radius: 35px; padding: 30px; margin-bottom: 30px; display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr 1fr; gap: 25px; align-items: start; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05); }
+        .task-card:hover { transform: translateY(-8px) scale(1.01); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12); }
+        .task-card:nth-child(4n+1) { background-color: var(--bg-pink); }
+        .task-card:nth-child(4n+2) { background-color: var(--bg-blue); }
+        .task-card:nth-child(4n+3) { background-color: var(--bg-orange); }
+        .task-card:nth-child(4n+4) { background-color: var(--bg-green); }
+        .book-name { font-weight: 800; font-size: 1.2rem; color: #222; align-self: center; cursor: pointer; }
+        select { border: none; padding: 12px; border-radius: 18px; font-family: inherit; font-weight: 700; width: 100%; cursor: pointer; text-align: center; font-size: 0.75rem; box-shadow: 0 4px 10px rgba(0,0,0,0.05); appearance: none; outline:none; }
+        .link-box { width: 100%; border: none; border-radius: 15px; padding: 10px; font-size: 0.75rem; outline: none; text-align: center; background: rgba(255, 255, 255, 0.6); color: #444; font-weight: 500; box-sizing: border-box; }
+
+        #modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.8); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-card { background: white; padding: 40px; border-radius: 40px; width: 550px; max-height: 85vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.1); border: 1px solid #eee; }
+        .cal-task-item { background: #fcfcfc; padding: 25px; border-radius: 35px; margin-bottom: 20px; position: relative; border: 1px solid #f0f0f0; }
+        .btn-delete-task { position: absolute; top: 18px; right: 20px; background: #ffeded; color: #ff5e5e; border: none; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-weight: 800; font-size: 11px; }
+        .modal-input { width: 100%; padding: 15px; border-radius: 20px; border: 1px solid #eee; outline: none; font-family: inherit; font-size: 0.95rem; font-weight: 600; box-sizing: border-box; background: white; }
+        .m-btn { padding: 15px 25px; border-radius: 22px; border: none; font-weight: 700; cursor: pointer; transition: 0.3s; }
+        .btn-add-more { background: #333; color: white; width: 100%; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+
+<div id="modal-overlay">
+    <div class="modal-card">
+        <h3 id="modal-title" style="margin-top:0; font-weight:800; text-align: center;">Task trong ngày</h3>
+        <div id="calendar-edit-area">
+            <div id="cal-tasks-container"></div>
+            <button class="m-btn btn-add-more" onclick="addNewTaskToDate()">+ Thêm Task mới</button>
+        </div>
+        <div id="task-name-edit-area" style="display:none;">
+            <input type="text" id="single-task-input" class="modal-input" style="margin-bottom: 20px;" placeholder="Tên dự án mới...">
+        </div>
+        <div style="display: flex; justify-content: center; gap: 15px;">
+            <button class="m-btn" style="background:#f5f5f5; color: #666;" onclick="closeModal()">Đóng</button>
+            <button class="m-btn" style="background:var(--sidebar-yellow); color: #776a00;" id="modal-confirm-btn">Lưu tất cả ✨</button>
+        </div>
+    </div>
+</div>
+
+<div class="sidebar">
+    <div class="profile-area">
+        <div class="avatar-frame"><img id="profile-img" src="https://api.dicebear.com/7.x/adventurer/svg?seed=Tri"></div>
+        <div class="sidebar-header">CAO TRÍ HUHU 🥹</div>
+    </div>
+    <div class="nav-item active" onclick="showTab('General')">General</div>
+    <div class="nav-item" onclick="showTab('Learning Plus')">Learning Plus</div>
+    <div class="nav-item" onclick="showTab('Kim Đồng')">Kim Đồng</div>
+    <div class="nav-item" onclick="showTab('TBB')">TBB</div>
+    <div class="nav-item" onclick="showTab('Personal')">Personal</div>
+</div>
+
+<div class="main">
+    <header>
+        <h1 id="tab-title">Lịch General</h1>
+        <div class="subtitle" id="tab-subtitle">Đang kiểm tra thời gian... ⚡️</div>
+    </header>
+
+    <div id="calendar-area" style="display: block;">
+        <div class="calendar-legend">
+            <div class="legend-item"><div class="color-dot" style="background:var(--sidebar-yellow);"></div> General</div>
+            <div class="legend-item"><div class="color-dot" style="background:var(--bg-blue);"></div> Learning Plus</div>
+            <div class="legend-item"><div class="color-dot" style="background:var(--bg-pink);"></div> Kim Đồng</div>
+            <div class="legend-item"><div class="color-dot" style="background:var(--bg-orange);"></div> TBB</div>
+            <div class="legend-item"><div class="color-dot" style="background:var(--bg-green);"></div> Personal</div>
+        </div>
+
+        <div class="calendar-container">
+            <div class="calendar-header">
+                <button onclick="changeMonth(-1)" style="border:none; background:none; cursor:pointer; font-size:1.5rem;">👈</button>
+                <h2 id="current-month" style="margin:0; font-weight:800;">May 2026</h2>
+                <button onclick="changeMonth(1)" style="border:none; background:none; cursor:pointer; font-size:1.5rem;">👉</button>
+            </div>
+            <div class="calendar-grid" id="calendar-grid"></div>
+        </div>
+    </div>
+
+    <div id="task-area" style="display: none;">
+        <div class="table-header">
+            <div style="text-align: left; padding-left: 10px;">Tên mục</div>
+            <div>Kịch bản</div><div>Quay source</div><div>Voice over</div><div>Nhạc nền</div>
+        </div>
+        <div id="content-list"></div>
+        <div style="text-align:center; margin-top:50px;">
+            <button class="m-btn" style="background:#333; color:white; padding:15px 40px;" onclick="openAddModal()">+ Thêm mục mới</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentTab = "General";
+    let displayedDate = new Date();
+    let currentEditingDate = "";
+    const groupColors = {
+        "General": "#fff9c4", "Learning Plus": "#c4e1f6",
+        "Kim Đồng": "#f4d3e4", "TBB": "#f9d8c4", "Personal": "#c9f0e1"
+    };
+    
+    const statusInfo = {
+        "pending": { label: "Chờ", icon: "🕒" },
+        "doing": { label: "Làm", icon: "⚡" },
+        "done": { label: "Xong", icon: "✅" }
+    };
+
+    function updateGreeting() {
+        const hour = new Date().getHours();
+        let greeting = "";
+        if (hour >= 4 && hour < 11) greeting = "Sáng sớm năng suất nha Trí! ☕️";
+        else if (hour >= 11 && hour < 14) greeting = "Nghỉ trưa tí rồi làm tiếp nha Trí ơi! 🍱";
+        else if (hour >= 14 && hour < 18) greeting = "Sắp xong việc chưa Trí? Cố lên nha! ⚡️";
+        else if (hour >= 18 && hour < 22) greeting = "Buổi tối vẫn làm hả Trí? Chăm chỉ quá! 🌙";
+        else greeting = "Ngủ sớm đi Trí ơi, giữ sức khỏe nha! 😴";
+        document.getElementById('tab-subtitle').innerText = greeting;
+    }
+
+    function showTab(name) {
+        currentTab = name;
+        document.getElementById('tab-title').innerText = (name === 'General' ? "Lịch " : "Dự án ") + name;
+        document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.innerText === name));
+        updateGreeting();
+        if(name === 'General') {
+            document.getElementById('calendar-area').style.display = 'block';
+            document.getElementById('task-area').style.display = 'none';
+            renderCalendar();
+        } else {
+            document.getElementById('calendar-area').style.display = 'none';
+            document.getElementById('task-area').style.display = 'block';
+            renderTasks();
+        }
+    }
+
+    function renderCalendar() {
+        const grid = document.getElementById('calendar-grid');
+        grid.innerHTML = "";
+        const year = displayedDate.getFullYear();
+        const month = displayedDate.getMonth();
+        document.getElementById('current-month').innerText = displayedDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+        ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(d => grid.innerHTML += `<div class="day-label">${d}</div>`);
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        for(let i=0; i<firstDay; i++) grid.innerHTML += `<div></div>`;
+
+        const allTasks = JSON.parse(localStorage.getItem('tri_calendar_v3') || "{}");
+        for(let d=1; d<=daysInMonth; d++) {
+            const dateStr = `${year}-${month+1}-${d}`;
+            const isToday = new Date().toDateString() === new Date(year, month, d).toDateString();
+            const dayTasks = allTasks[dateStr] || [];
+            
+            let tagsHtml = dayTasks.map(t => {
+                const s = statusInfo[t.status] || statusInfo.pending;
+                return `
+                <div class="day-tag" style="background:${groupColors[t.group]}">
+                    <span class="status-badge">${s.icon}</span>
+                    <span class="tag-name">${t.name}</span>
+                </div>`;
+            }).join('');
+
+            grid.innerHTML += `
+                <div class="calendar-day ${isToday?'today':''}" onclick="openCalendarModal('${dateStr}')">
+                    <div class="day-number">${d}</div>
+                    <div class="tag-list">${tagsHtml}</div>
+                </div>`;
+        }
+    }
+
+    function openCalendarModal(dateStr) {
+        currentEditingDate = dateStr;
+        const allTasks = JSON.parse(localStorage.getItem('tri_calendar_v3') || "{}");
+        const tasks = allTasks[dateStr] || [];
+        document.getElementById('modal-overlay').style.display = 'flex';
+        document.getElementById('calendar-edit-area').style.display = 'block';
+        document.getElementById('task-name-edit-area').style.display = 'none';
+        document.getElementById('modal-title').innerText = "Tasks ngày " + dateStr;
+        const container = document.getElementById('cal-tasks-container');
+        container.innerHTML = "";
+        tasks.forEach((t) => addTaskUI(t));
+        document.getElementById('modal-confirm-btn').onclick = saveCalendarTasks;
+    }
+
+    function addTaskUI(task = {name: "", group: "General", status: "pending"}) {
+        const container = document.getElementById('cal-tasks-container');
+        const div = document.createElement('div');
+        div.className = 'cal-task-item';
+        div.innerHTML = `
+            <button class="btn-delete-task" onclick="this.parentElement.remove()">X</button>
+            <div style="margin-bottom:15px;"><label style="font-weight:800; font-size:0.7rem; color:#bbb; text-transform:uppercase;">Tên Task</label><input type="text" class="modal-input c-name" value="${task.name}"></div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:15px;">
+                <div><label style="font-weight:800; font-size:0.7rem; color:#bbb; text-transform:uppercase;">Nhóm</label><select class="modal-input c-group">
+                    ${Object.keys(groupColors).map(g => `<option value="${g}" ${task.group===g?'selected':''}>${g}</option>`).join('')}
+                </select></div>
+                <div><label style="font-weight:800; font-size:0.7rem; color:#bbb; text-transform:uppercase;">Tình trạng</label><select class="modal-input c-status">
+                    <option value="pending" ${task.status==='pending'?'selected':''}>Chờ duyệt 🕒</option>
+                    <option value="doing" ${task.status==='doing'?'selected':''}>Đang làm ⚡</option>
+                    <option value="done" ${task.status==='done'?'selected':''}>Đã xong ✅</option>
+                </select></div>
+            </div>`;
+        container.appendChild(div);
+    }
+
+    function addNewTaskToDate() { addTaskUI(); }
+
+    function saveCalendarTasks() {
+        const allTasks = JSON.parse(localStorage.getItem('tri_calendar_v3') || "{}");
+        const items = document.querySelectorAll('.cal-task-item');
+        const newDayTasks = [];
+        items.forEach(item => {
+            const name = item.querySelector('.c-name').value;
+            if(name) newDayTasks.push({ name: name, group: item.querySelector('.c-group').value, status: item.querySelector('.c-status').value });
+        });
+        if(newDayTasks.length > 0) allTasks[currentEditingDate] = newDayTasks;
+        else delete allTasks[currentEditingDate];
+        localStorage.setItem('tri_calendar_v3', JSON.stringify(allTasks));
+        renderCalendar(); closeModal();
+    }
+
+    function renderTasks() {
+        const list = document.getElementById('content-list');
+        const tasks = JSON.parse(localStorage.getItem('tri_planner_vFinal_' + currentTab)) || [];
+        list.innerHTML = tasks.map((t, i) => `
+            <div class="task-card">
+                <div class="book-name" ondblclick="openEditNameModal(${i})">${t.name}</div>
+                ${['kịch_bản', 'quay', 'voice', 'nhạc'].map(f => `
+                    <div class="status-group" style="display:flex; flex-direction:column; gap:10px;">
+                        <select style="background-color: ${t.status[f] === 'done' ? 'var(--status-done)' : (t.status[f] === 'doing' ? 'var(--status-doing)' : 'white')}" onchange="updateStatus(${i}, '${f}', this.value)">
+                            <option value="pending" ${t.status[f] === 'pending' ? 'selected' : ''}>Chờ 😴</option>
+                            <option value="doing" ${t.status[f] === 'doing' ? 'selected' : ''}>Làm ⚡️</option>
+                            <option value="done" ${t.status[f] === 'done' ? 'selected' : ''}>Xong 😎</option>
+                        </select>
+                        <input type="text" class="link-box" placeholder="Link..." value="${t.links[f] || ''}" onblur="updateLink(${i}, '${f}', this.value)">
+                    </div>`).join('')}
+            </div>`).join('');
+    }
+
+    function openAddModal() {
+        document.getElementById('modal-overlay').style.display = 'flex';
+        document.getElementById('calendar-edit-area').style.display = 'none';
+        document.getElementById('task-name-edit-area').style.display = 'block';
+        const input = document.getElementById('single-task-input');
+        input.value = "";
+        document.getElementById('modal-confirm-btn').onclick = () => {
+            if(input.value) {
+                let t = JSON.parse(localStorage.getItem('tri_planner_vFinal_' + currentTab)) || [];
+                t.push({ name: input.value, status: { kịch_bản: 'pending', quay: 'pending', voice: 'pending', nhạc: 'pending' }, links: { kịch_bản: '', quay: '', voice: '', nhạc: '' } });
+                localStorage.setItem('tri_planner_vFinal_' + currentTab, JSON.stringify(t));
+                renderTasks();
+            }
+            closeModal();
+        };
+    }
+
+    function openEditNameModal(i) {
+        let t = JSON.parse(localStorage.getItem('tri_planner_vFinal_' + currentTab));
+        document.getElementById('modal-overlay').style.display = 'flex';
+        document.getElementById('calendar-edit-area').style.display = 'none';
+        document.getElementById('task-name-edit-area').style.display = 'block';
+        const input = document.getElementById('single-task-input');
+        input.value = t[i].name;
+        document.getElementById('modal-confirm-btn').onclick = () => {
+            t[i].name = input.value;
+            localStorage.setItem('tri_planner_vFinal_' + currentTab, JSON.stringify(t));
+            renderTasks(); closeModal();
+        };
+    }
+
+    function closeModal() { document.getElementById('modal-overlay').style.display = 'none'; }
+    function changeMonth(s) { displayedDate.setMonth(displayedDate.getMonth() + s); renderCalendar(); }
+    function updateStatus(i, f, v) { 
+        let t = JSON.parse(localStorage.getItem('tri_planner_vFinal_' + currentTab)); 
+        t[i].status[f] = v; 
+        localStorage.setItem('tri_planner_vFinal_' + currentTab, JSON.stringify(t)); 
+        renderTasks(); 
+    }
+    function updateLink(i, f, v) { 
+        let t = JSON.parse(localStorage.getItem('tri_planner_vFinal_' + currentTab)); 
+        t[i].links[f] = v; 
+        localStorage.setItem('tri_planner_vFinal_' + currentTab, JSON.stringify(t)); 
+    }
+
+    showTab('General');
+    setInterval(updateGreeting, 60000); 
+</script>
+</body>
+</html>
